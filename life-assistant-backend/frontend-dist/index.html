@@ -13,7 +13,7 @@
           <div class="brand-mark">LA</div>
           <div>
             <h1>生活助手</h1>
-            <p>Life Assistant</p>
+            <p>AI Life OS</p>
           </div>
         </div>
 
@@ -179,7 +179,45 @@
           </section>
 
           <section class="view" data-view-panel="calendar">
-            <form id="calendarForm" class="form-grid">
+            <div class="calendar-workspace">
+              <section class="calendar-board">
+                <div class="calendar-head">
+                  <div>
+                    <span class="eyebrow">Calendar</span>
+                    <h3 id="calendarMonthTitle">本月</h3>
+                  </div>
+                  <div class="calendar-actions">
+                    <button id="prevMonthBtn" class="icon-button" type="button" aria-label="上个月">‹</button>
+                    <button id="loadTodayBtn" class="secondary" type="button">今天</button>
+                    <button id="nextMonthBtn" class="icon-button" type="button" aria-label="下个月">›</button>
+                  </div>
+                </div>
+                <div class="weekday-row" aria-hidden="true">
+                  <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+                </div>
+                <div id="calendarGrid" class="calendar-grid" aria-label="月历"></div>
+              </section>
+
+              <section class="day-panel">
+                <div class="day-panel-head">
+                  <div>
+                    <span class="eyebrow">Selected day</span>
+                    <h3 id="selectedDayTitle">今天</h3>
+                  </div>
+                  <input id="calendarDate" type="date" />
+                </div>
+                <div class="day-summary">
+                  <div><span>日程</span><strong id="selectedEventCount">0</strong></div>
+                  <div><span>待办</span><strong id="selectedTodoCount">0</strong></div>
+                </div>
+                <div class="section-head"><h3>当天安排</h3></div>
+                <div id="calendarList" class="list"></div>
+                <div class="section-head"><h3>当天待办</h3></div>
+                <div id="calendarTodoList" class="list compact"></div>
+              </section>
+            </div>
+
+            <form id="calendarForm" class="form-grid compact-form">
               <label>标题<input id="eventTitle" required maxlength="100" /></label>
               <label>开始时间<input id="eventStart" type="datetime-local" required /></label>
               <label>结束时间<input id="eventEnd" type="datetime-local" required /></label>
@@ -187,12 +225,9 @@
               <label class="wide">描述<textarea id="eventDescription" maxlength="1000" rows="3"></textarea></label>
               <button class="primary" type="submit">新增日程</button>
             </form>
-            <div class="toolbar">
-              <input id="calendarDate" type="date" />
+            <div class="toolbar hidden">
               <button id="loadDayBtn" class="secondary" type="button">查看日期</button>
-              <button id="loadTodayBtn" class="secondary" type="button">今天</button>
             </div>
-            <div id="calendarList" class="list"></div>
           </section>
 
           <section class="view" data-view-panel="bill">

@@ -7,6 +7,7 @@ import com.example.lifeassistant.module.calendar.entity.CalendarEvent;
 import com.example.lifeassistant.module.calendar.vo.CalendarEventVO;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 public interface CalendarEventService extends IService<CalendarEvent> {
@@ -16,6 +17,8 @@ public interface CalendarEventService extends IService<CalendarEvent> {
     List<CalendarEventVO> today();
 
     List<CalendarEventVO> day(LocalDate date);
+
+    List<CalendarEventVO> month(YearMonth month);
 
     CalendarEventVO updateMine(Long id, CalendarUpdateRequest request);
 

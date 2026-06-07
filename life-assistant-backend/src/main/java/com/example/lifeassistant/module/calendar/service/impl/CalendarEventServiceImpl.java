@@ -17,6 +17,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.List;
 
 @Service
@@ -51,6 +52,17 @@ public class CalendarEventServiceImpl extends ServiceImpl<CalendarEventMapper, C
     public List<CalendarEventVO> day(LocalDate date) {
         LocalDateTime start = LocalDateTime.of(date, LocalTime.MIN);
         LocalDateTime end = LocalDateTime.of(date.plusDays(1), LocalTime.MIN);
+        return listBetween(start, end);
+    }
+
+    @Override
+    public List<CalendarEventVO> month(YearMonth month) {
+        LocalDateTime start = month.atDay(1).atStartOfDay();
+        LocalDateTime end = month.plusMonths(1).atDay(1).atStartOfDay();
+        return listBetween(start, end);
+    }
+
+    private List<CalendarEventVO> listBetween(LocalDateTime start, LocalDateTime end) {
         return lambdaQuery()
                 .eq(CalendarEvent::getUserId, UserContext.getUserId())
                 .ge(CalendarEvent::getStartTime, start)

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 
 @RestController
@@ -43,6 +44,11 @@ public class CalendarController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
         return Result.success(calendarEventService.day(date));
+    }
+
+    @GetMapping("/month")
+    public Result<List<CalendarEventVO>> month(@RequestParam String month) {
+        return Result.success(calendarEventService.month(YearMonth.parse(month)));
     }
 
     @PutMapping("/{id}")

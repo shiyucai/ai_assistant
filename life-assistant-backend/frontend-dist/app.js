@@ -8,6 +8,9 @@ const state = {
   messages: [],
   todos: [],
   events: [],
+  todayEvents: [],
+  monthEvents: [],
+  calendarMonth: "",
   summary: null,
   categories: []
 };
@@ -16,8 +19,9 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
 const today = new Date();
-const todayDate = today.toISOString().slice(0, 10);
-const currentMonth = today.toISOString().slice(0, 7);
+const todayDate = formatDate(today);
+const currentMonth = formatMonth(today);
+state.calendarMonth = currentMonth;
 
 $("#calendarDate").value = todayDate;
 $("#billDate").value = todayDate;
@@ -25,6 +29,32 @@ $("#billMonth").value = currentMonth;
 
 function toLocalDateTime(value) {
   return value || null;
+}
+
+function pad(value) {
+  return String(value).padStart(2, "0");
+}
+
+function formatDate(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function formatMonth(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+}
+
+function parseDate(value) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function sameMonth(date, month) {
+  return formatMonth(date) === month;
+}
+
+function displayDate(value) {
+  const date = parseDate(value);
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
 }
 
 function money(value) {
@@ -125,9 +155,13 @@ function setView(view) {
 
 function renderTodos() {
   const pending = state.todos.filter((todo) => todo.status === "PENDING");
+  const statusFilter = $("#todoStatusFilter").value;
+  const visibleTodos = statusFilter ? state.todos.filter((todo) => todo.status === statusFilter) : state.todos;
   $("#pendingCount").textContent = pending.length;
-  $("#todoList").innerHTML = state.todos.length ? state.todos.map(todoItem).join("") : empty("暂无待办");
+  $("#todoList").innerHTML = visibleTodos.length ? visibleTodos.map(todoItem).join("") : empty("暂无待办");
   $("#dashboardTodos").innerHTML = pending.slice(0, 5).map(todoItem).join("") || empty("暂无待处理待办");
+  renderSelectedDayTodos();
+  renderCalendarGrid();
 }
 
 function todoItem(todo) {
@@ -153,9 +187,15 @@ function todoItem(todo) {
 }
 
 function renderEvents() {
-  $("#todayEventCount").textContent = state.events.length;
+  $("#selectedEventCount").textContent = state.events.length;
   $("#calendarList").innerHTML = state.events.length ? state.events.map(eventItem).join("") : empty("暂无日程");
-  $("#dashboardEvents").innerHTML = state.events.slice(0, 5).map(eventItem).join("") || empty("今天暂无日程");
+  renderSelectedDayTodos();
+  renderCalendarGrid();
+}
+
+function renderDashboardEvents() {
+  $("#todayEventCount").textContent = state.todayEvents.length;
+  $("#dashboardEvents").innerHTML = state.todayEvents.slice(0, 5).map(eventItem).join("") || empty("今天暂无日程");
 }
 
 function eventItem(event) {
@@ -193,6 +233,74 @@ function renderBills() {
         </div>
       </article>`).join("")
     : empty("暂无分类统计");
+}
+
+function renderCalendarGrid() {
+  const grid = $("#calendarGrid");
+  if (!grid) return;
+
+  const selectedDate = $("#calendarDate").value || todayDate;
+  const monthStart = parseDate(`${state.calendarMonth}-01`);
+  const monthTitle = `${monthStart.getFullYear()}年${monthStart.getMonth() + 1}月`;
+  $("#calendarMonthTitle").textContent = monthTitle;
+  $("#selectedDayTitle").textContent = displayDate(selectedDate);
+
+  const firstDay = new Date(monthStart);
+  const mondayOffset = (firstDay.getDay() + 6) % 7;
+  const gridStart = new Date(firstDay);
+  gridStart.setDate(firstDay.getDate() - mondayOffset);
+
+  const eventsByDate = groupByDate(state.monthEvents, "startTime");
+  const todosByDate = groupByDate(state.todos.filter((todo) => todo.dueTime && todo.status === "PENDING"), "dueTime");
+  const cells = [];
+
+  for (let index = 0; index < 42; index += 1) {
+    const cellDate = new Date(gridStart);
+    cellDate.setDate(gridStart.getDate() + index);
+    const dateKey = formatDate(cellDate);
+    const dayEvents = eventsByDate[dateKey] || [];
+    const dayTodos = todosByDate[dateKey] || [];
+    const count = dayEvents.length + dayTodos.length;
+    const classes = [
+      "calendar-day",
+      sameMonth(cellDate, state.calendarMonth) ? "" : "muted-day",
+      dateKey === todayDate ? "today" : "",
+      dateKey === selectedDate ? "selected" : "",
+      count ? "has-plan" : ""
+    ].filter(Boolean).join(" ");
+
+    cells.push(`
+      <button class="${classes}" type="button" data-calendar-date="${dateKey}">
+        <span class="day-number">${cellDate.getDate()}</span>
+        <span class="day-marks">
+          ${dayEvents.length ? `<span class="mark event">${dayEvents.length}日程</span>` : ""}
+          ${dayTodos.length ? `<span class="mark todo">${dayTodos.length}待办</span>` : ""}
+        </span>
+      </button>
+    `);
+  }
+
+  grid.innerHTML = cells.join("");
+}
+
+function renderSelectedDayTodos() {
+  const selectedDate = $("#calendarDate").value || todayDate;
+  const todos = state.todos
+    .filter((todo) => todo.dueTime && todo.dueTime.slice(0, 10) === selectedDate && todo.status === "PENDING")
+    .sort((a, b) => String(a.dueTime).localeCompare(String(b.dueTime)));
+  $("#selectedTodoCount").textContent = todos.length;
+  $("#calendarTodoList").innerHTML = todos.length ? todos.map(todoItem).join("") : empty("当天暂无待办");
+}
+
+function groupByDate(items, field) {
+  return (items || []).reduce((map, item) => {
+    const value = item[field];
+    if (!value) return map;
+    const date = value.slice(0, 10);
+    map[date] = map[date] || [];
+    map[date].push(item);
+    return map;
+  }, {});
 }
 
 function renderSessions() {
@@ -280,15 +388,34 @@ function escapeHtml(value) {
 }
 
 async function loadTodos() {
-  const status = $("#todoStatusFilter").value;
-  state.todos = await api(`/api/todo/list${status ? `?status=${status}` : ""}`);
+  state.todos = await api("/api/todo/list");
   renderTodos();
 }
 
 async function loadEvents(date = $("#calendarDate").value || todayDate) {
   $("#calendarDate").value = date;
+  const nextMonth = date.slice(0, 7);
+  if (state.calendarMonth !== nextMonth) {
+    state.calendarMonth = nextMonth;
+    await loadMonthEvents(nextMonth);
+  }
   state.events = await api(`/api/calendar/day?date=${date}`);
+  if (date === todayDate) {
+    state.todayEvents = state.events;
+    renderDashboardEvents();
+  }
   renderEvents();
+}
+
+async function loadMonthEvents(month = state.calendarMonth) {
+  state.calendarMonth = month;
+  state.monthEvents = await api(`/api/calendar/month?month=${month}`);
+  renderCalendarGrid();
+}
+
+async function loadTodayEvents() {
+  state.todayEvents = await api("/api/calendar/today");
+  renderDashboardEvents();
 }
 
 async function loadBills(month = $("#billMonth").value || currentMonth) {
@@ -325,7 +452,7 @@ async function loadMessages(sessionId) {
 
 async function loadAll() {
   try {
-    await Promise.all([loadTodos(), loadEvents(), loadBills(), loadSessions()]);
+    await Promise.all([loadTodos(), loadTodayEvents(), loadMonthEvents(), loadEvents(), loadBills(), loadSessions()]);
   } catch (error) {
     toast(error.message);
   }
@@ -358,9 +485,12 @@ $$(".nav-item").forEach((button) => button.addEventListener("click", () => setVi
 document.addEventListener("submit", (event) => event.preventDefault());
 $("#logoutBtn").addEventListener("click", clearAuth);
 $("#refreshBtn").addEventListener("click", loadAll);
-$("#todoStatusFilter").addEventListener("change", loadTodos);
+$("#todoStatusFilter").addEventListener("change", renderTodos);
 $("#loadDayBtn").addEventListener("click", () => loadEvents());
+$("#calendarDate").addEventListener("change", () => loadEvents($("#calendarDate").value || todayDate));
 $("#loadTodayBtn").addEventListener("click", () => loadEvents(todayDate));
+$("#prevMonthBtn").addEventListener("click", () => shiftCalendarMonth(-1));
+$("#nextMonthBtn").addEventListener("click", () => shiftCalendarMonth(1));
 $("#loadBillSummaryBtn").addEventListener("click", () => loadBills());
 $("#newChatBtn").addEventListener("click", () => {
   state.chatSessionId = null;
@@ -404,6 +534,7 @@ $("#calendarForm").addEventListener("submit", async (event) => {
       })
     });
     event.target.reset();
+    await loadMonthEvents($("#calendarDate").value.slice(0, 7));
     await loadEvents();
     toast("日程已新增");
   } catch (error) {
@@ -502,6 +633,16 @@ $("#fileImportForm").addEventListener("submit", async (event) => {
 });
 
 document.addEventListener("click", async (event) => {
+  const calendarDay = event.target.closest("[data-calendar-date]");
+  if (calendarDay) {
+    try {
+      await loadEvents(calendarDay.dataset.calendarDate);
+    } catch (error) {
+      toast(error.message);
+    }
+    return;
+  }
+
   const sessionButton = event.target.closest("[data-session-id]");
   if (sessionButton) {
     try {
@@ -519,15 +660,20 @@ document.addEventListener("click", async (event) => {
     if (button.dataset.action === "todo-done") {
       await api(`/api/todo/${id}`, { method: "PUT", body: JSON.stringify({ status: "DONE" }) });
       await loadTodos();
+      renderSelectedDayTodos();
+      renderCalendarGrid();
       toast("待办已完成");
     }
     if (button.dataset.action === "todo-delete") {
       await api(`/api/todo/${id}`, { method: "DELETE", headers: {} });
       await loadTodos();
+      renderSelectedDayTodos();
+      renderCalendarGrid();
       toast("待办已删除");
     }
     if (button.dataset.action === "event-delete") {
       await api(`/api/calendar/${id}`, { method: "DELETE", headers: {} });
+      await loadMonthEvents($("#calendarDate").value.slice(0, 7));
       await loadEvents();
       toast("日程已删除");
     }
@@ -535,6 +681,15 @@ document.addEventListener("click", async (event) => {
     toast(error.message);
   }
 });
+
+async function shiftCalendarMonth(delta) {
+  const current = parseDate(`${state.calendarMonth}-01`);
+  const next = new Date(current.getFullYear(), current.getMonth() + delta, 1);
+  const nextMonth = formatMonth(next);
+  state.calendarMonth = nextMonth;
+  await loadMonthEvents(nextMonth);
+  await loadEvents(`${nextMonth}-01`);
+}
 
 setView(localStorage.getItem("lifeAssistantView") || "dashboard");
 renderImportResult(null);
