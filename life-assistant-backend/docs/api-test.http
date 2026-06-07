@@ -1,0 +1,157 @@
+@baseUrl = http://localhost:8080
+@token = replace-with-login-token
+
+### Register
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "demo_user",
+  "password": "12345678",
+  "nickname": "Demo"
+}
+
+### Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "demo_user",
+  "password": "12345678"
+}
+
+### Profile
+GET {{baseUrl}}/api/user/profile
+Authorization: Bearer {{token}}
+
+### Chat Send
+POST {{baseUrl}}/api/chat/send
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "content": "todo: prepare demo 2026-06-06T18:00"
+}
+
+### Chat Sessions
+GET {{baseUrl}}/api/chat/sessions
+Authorization: Bearer {{token}}
+
+### Chat Messages
+GET {{baseUrl}}/api/chat/sessions/1/messages
+Authorization: Bearer {{token}}
+
+### Analyze Text And Auto Apply
+POST {{baseUrl}}/api/import/analyze-text
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "sourceName": "meeting-note",
+  "autoApply": true,
+  "content": "请帮我安排：2026-06-08 20:00 到 21:00 和张三开项目复盘会，地点线上；2026-06-09 18:00 前提交周报；2026-06-07 午餐支出 38.5 元，分类餐饮。"
+}
+
+### Analyze File And Auto Apply
+POST {{baseUrl}}/api/import/analyze-file?autoApply=true
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=----life-assistant
+
+------life-assistant
+Content-Disposition: form-data; name="description"
+
+这份文档里提到：2026-06-10 10:00 到 11:00 做需求评审，地点会议室A。
+------life-assistant
+Content-Disposition: form-data; name="file"; filename="note.txt"
+Content-Type: text/plain
+
+2026-06-11 18:00 前整理会议纪要。2026-06-07 打车支出 22 元，分类交通。
+------life-assistant--
+
+### Create Todo
+POST {{baseUrl}}/api/todo
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "完成第一阶段项目",
+  "description": "验证用户、待办、日程和账单接口",
+  "dueTime": "2026-06-06T18:00:00",
+  "priority": 2
+}
+
+### List Todo
+GET {{baseUrl}}/api/todo/list?status=PENDING
+Authorization: Bearer {{token}}
+
+### Update Todo
+PUT {{baseUrl}}/api/todo/1
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "status": "DONE"
+}
+
+### Delete Todo
+DELETE {{baseUrl}}/api/todo/1
+Authorization: Bearer {{token}}
+
+### Create Calendar
+POST {{baseUrl}}/api/calendar
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "项目复盘",
+  "description": "整理第一阶段接口和部署步骤",
+  "startTime": "2026-06-06T20:00:00",
+  "endTime": "2026-06-06T21:00:00",
+  "location": "线上",
+  "remindTime": "2026-06-06T19:50:00"
+}
+
+### Today Calendar
+GET {{baseUrl}}/api/calendar/today
+Authorization: Bearer {{token}}
+
+### Day Calendar
+GET {{baseUrl}}/api/calendar/day?date=2026-06-06
+Authorization: Bearer {{token}}
+
+### Create Expense Bill
+POST {{baseUrl}}/api/bill
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "billDate": "2026-06-05",
+  "category": "餐饮",
+  "amount": 38.50,
+  "type": "EXPENSE",
+  "merchant": "便利店",
+  "paymentMethod": "微信",
+  "note": "晚餐"
+}
+
+### Create Income Bill
+POST {{baseUrl}}/api/bill
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "billDate": "2026-06-05",
+  "category": "工资",
+  "amount": 12000.00,
+  "type": "INCOME",
+  "merchant": "公司",
+  "paymentMethod": "银行卡"
+}
+
+### Monthly Summary
+GET {{baseUrl}}/api/bill/monthly-summary?month=2026-06
+Authorization: Bearer {{token}}
+
+### Category Summary
+GET {{baseUrl}}/api/bill/category-summary?month=2026-06
+Authorization: Bearer {{token}}

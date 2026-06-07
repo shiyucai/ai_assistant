@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>生活助手</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">LA</div>
+          <div>
+            <h1>生活助手</h1>
+            <p>Life Assistant</p>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="主导航">
+          <button class="nav-item active" data-view="dashboard">总览</button>
+          <button class="nav-item" data-view="assistant">助手</button>
+          <button class="nav-item" data-view="import">导入</button>
+          <button class="nav-item" data-view="todo">待办</button>
+          <button class="nav-item" data-view="calendar">日程</button>
+          <button class="nav-item" data-view="bill">账单</button>
+        </nav>
+
+        <div class="user-box">
+          <div class="muted">当前用户</div>
+          <strong id="currentUser">未登录</strong>
+          <button id="logoutBtn" class="ghost hidden" type="button">退出登录</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <h2 id="viewTitle">总览</h2>
+            <p id="viewSubtitle">查看今天的待办、日程和本月账单。</p>
+          </div>
+          <button id="refreshBtn" class="primary" type="button">刷新</button>
+        </header>
+
+        <section id="authPanel" class="auth-panel">
+          <div class="auth-copy">
+            <h2>先登录账号</h2>
+            <p>登录后可以管理个人待办、日程、账单和智能导入结果。</p>
+          </div>
+          <form id="authForm" class="auth-form">
+            <div class="segmented" role="tablist" aria-label="认证方式">
+              <button class="segment active" data-auth-mode="login" type="button">登录</button>
+              <button class="segment" data-auth-mode="register" type="button">注册</button>
+            </div>
+            <label>
+              用户名
+              <input id="authUsername" autocomplete="username" required maxlength="32" />
+            </label>
+            <label>
+              密码
+              <input id="authPassword" type="password" autocomplete="current-password" required minlength="6" />
+            </label>
+            <label id="nicknameWrap" class="hidden">
+              昵称
+              <input id="authNickname" maxlength="32" />
+            </label>
+            <button class="primary full" type="submit">提交</button>
+          </form>
+        </section>
+
+        <section id="workspace" class="workspace hidden">
+          <section class="view active" data-view-panel="dashboard">
+            <div class="stats-grid">
+              <div class="metric"><span>待处理待办</span><strong id="pendingCount">0</strong></div>
+              <div class="metric"><span>今日日程</span><strong id="todayEventCount">0</strong></div>
+              <div class="metric"><span>本月支出</span><strong id="monthExpense">0.00</strong></div>
+              <div class="metric"><span>本月结余</span><strong id="monthBalance">0.00</strong></div>
+            </div>
+            <div class="split">
+              <section>
+                <div class="section-head"><h3>近期待办</h3></div>
+                <div id="dashboardTodos" class="list compact"></div>
+              </section>
+              <section>
+                <div class="section-head"><h3>今日日程</h3></div>
+                <div id="dashboardEvents" class="list compact"></div>
+              </section>
+            </div>
+          </section>
+
+          <section class="view" data-view-panel="assistant">
+            <div class="assistant-layout">
+              <aside class="sessions-panel">
+                <div class="section-head">
+                  <h3>会话</h3>
+                  <button id="newChatBtn" class="secondary" type="button">新会话</button>
+                </div>
+                <div id="sessionList" class="list compact"></div>
+              </aside>
+              <section class="chat-panel">
+                <div id="messageList" class="message-list"></div>
+                <form id="chatForm" class="chat-form">
+                  <textarea id="chatInput" rows="3" maxlength="4000" placeholder="可以直接聊天，或输入：待办: 买菜 2026-06-06T18:00"></textarea>
+                  <button class="primary" type="submit">发送</button>
+                </form>
+              </section>
+            </div>
+          </section>
+
+          <section class="view" data-view-panel="import">
+            <div class="import-layout">
+              <section class="import-panel">
+                <div class="section-head"><h3>文字分析</h3></div>
+                <form id="textImportForm" class="stack-form">
+                  <label>
+                    内容
+                    <textarea id="importText" rows="9" maxlength="20000" placeholder="例如：明天晚上八点和张三开项目会，周五前提交报告，今天午餐花了 38 元。"></textarea>
+                  </label>
+                  <label class="check-row">
+                    <input id="textAutoApply" type="checkbox" checked />
+                    自动写入待办、日程和账单
+                  </label>
+                  <button class="primary" type="submit">分析文字</button>
+                </form>
+              </section>
+
+              <section class="import-panel">
+                <div class="section-head"><h3>文档/图片分析</h3></div>
+                <form id="fileImportForm" class="stack-form">
+                  <label>
+                    文件
+                    <input id="importFile" type="file" accept=".txt,.md,.csv,.json,.pdf,.doc,.docx,.xls,.xlsx,image/*" />
+                  </label>
+                  <label>
+                    补充说明
+                    <textarea id="fileDescription" rows="5" maxlength="4000" placeholder="可补充处理要求，例如：把会议时间加入日程，把费用写入账单。"></textarea>
+                  </label>
+                  <label class="check-row">
+                    <input id="fileAutoApply" type="checkbox" checked />
+                    自动写入待办、日程和账单
+                  </label>
+                  <button class="primary" type="submit">分析文件</button>
+                </form>
+              </section>
+            </div>
+
+            <section class="import-result">
+              <div class="section-head"><h3>分析结果</h3></div>
+              <div id="importResult" class="list"></div>
+            </section>
+          </section>
+
+          <section class="view" data-view-panel="todo">
+            <form id="todoForm" class="form-grid">
+              <label>标题<input id="todoTitle" required maxlength="100" /></label>
+              <label>截止时间<input id="todoDueTime" type="datetime-local" /></label>
+              <label>
+                优先级
+                <select id="todoPriority">
+                  <option value="1">1 最高</option>
+                  <option value="2">2 较高</option>
+                  <option value="3" selected>3 普通</option>
+                  <option value="4">4 较低</option>
+                  <option value="5">5 最低</option>
+                </select>
+              </label>
+              <label class="wide">描述<textarea id="todoDescription" maxlength="1000" rows="3"></textarea></label>
+              <button class="primary" type="submit">新增待办</button>
+            </form>
+            <div class="toolbar">
+              <select id="todoStatusFilter">
+                <option value="">全部状态</option>
+                <option value="PENDING">待处理</option>
+                <option value="DONE">已完成</option>
+                <option value="CANCELLED">已取消</option>
+              </select>
+            </div>
+            <div id="todoList" class="list"></div>
+          </section>
+
+          <section class="view" data-view-panel="calendar">
+            <form id="calendarForm" class="form-grid">
+              <label>标题<input id="eventTitle" required maxlength="100" /></label>
+              <label>开始时间<input id="eventStart" type="datetime-local" required /></label>
+              <label>结束时间<input id="eventEnd" type="datetime-local" required /></label>
+              <label>地点<input id="eventLocation" maxlength="128" /></label>
+              <label class="wide">描述<textarea id="eventDescription" maxlength="1000" rows="3"></textarea></label>
+              <button class="primary" type="submit">新增日程</button>
+            </form>
+            <div class="toolbar">
+              <input id="calendarDate" type="date" />
+              <button id="loadDayBtn" class="secondary" type="button">查看日期</button>
+              <button id="loadTodayBtn" class="secondary" type="button">今天</button>
+            </div>
+            <div id="calendarList" class="list"></div>
+          </section>
+
+          <section class="view" data-view-panel="bill">
+            <form id="billForm" class="form-grid">
+              <label>日期<input id="billDate" type="date" required /></label>
+              <label>
+                类型
+                <select id="billType">
+                  <option value="EXPENSE">支出</option>
+                  <option value="INCOME">收入</option>
+                </select>
+              </label>
+              <label>分类<input id="billCategory" required maxlength="32" placeholder="餐饮、交通、工资" /></label>
+              <label>金额<input id="billAmount" type="number" min="0.01" step="0.01" required /></label>
+              <label>商户<input id="billMerchant" maxlength="64" /></label>
+              <label>支付方式<input id="billPaymentMethod" maxlength="32" /></label>
+              <label class="wide">备注<textarea id="billNote" maxlength="500" rows="3"></textarea></label>
+              <button class="primary" type="submit">新增账单</button>
+            </form>
+            <div class="toolbar">
+              <input id="billMonth" type="month" />
+              <button id="loadBillSummaryBtn" class="secondary" type="button">查看统计</button>
+            </div>
+            <div class="summary-row">
+              <div class="metric"><span>收入</span><strong id="billIncome">0.00</strong></div>
+              <div class="metric"><span>支出</span><strong id="billExpense">0.00</strong></div>
+              <div class="metric"><span>结余</span><strong id="billBalance">0.00</strong></div>
+            </div>
+            <div id="categoryList" class="list"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>

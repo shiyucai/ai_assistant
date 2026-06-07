@@ -1,0 +1,22 @@
+# Secrets
+**/.env
+**/.env.local
+
+# Java / Maven
+**/target/
+*.class
+
+# Android / Gradle
+**/build/
+**/.gradle/
+local.properties
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs and temp files
+logs/
+*.log
+*.tmp
